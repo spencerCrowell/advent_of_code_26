@@ -1,7 +1,8 @@
 # part 1: count how many times trees appear in 4 corners of a square
-# part 2: 
+# part 2: count how many times a square appears in any rotation
 
 from pathlib import Path
+from itertools import combinations
 
 # input
 file_path = Path("input") / 'day3.txt'
@@ -10,31 +11,26 @@ with open(file_path, "r") as f:
 
 grid_size = len(grid)
 
-# traverse through grid
-def go_through_forest(grid):
-    total_squares = 0
-    for row_index in range(grid_size):
-        for col_index in range(grid_size):
-            if grid[row_index][col_index] == "#":
-                square_size = grid_size - max(row_index, col_index)
-                subgrid = [r[col_index:col_index + square_size] for r in grid[row_index:row_index + square_size]]
-                total_squares += count_squares(subgrid)
-    print(total_squares)
-
-# recursive method for counting squares
 def count_squares(grid):
-    square_size = len(grid)
-    # base case
-    if square_size < 2:
-        return 0
+    hash_cells = set()
+    for row_index, row in enumerate(grid):
+        for col_index, cell in enumerate(row):
+            if cell == "#":
+                hash_cells.add((row_index, col_index))
 
-    last = square_size - 1
-    subgrid = [row[:last] for row in grid[:last]]
-    
-    # square found
-    if grid[0][0] == grid[0][square_size-1] == grid[square_size-1][0] == grid[square_size-1][square_size-1] == "#":
-        return 1 + count_squares(subgrid)
-    # square not found
-    return count_squares(subgrid)
+    found = 0
+    for (r1, c1), (r2, c2) in combinations(hash_cells, 2):
+        dr = r2 - r1
+        dc = c2 - c1
 
-go_through_forest(grid)
+        # find the perpendicular cells and see if they are "#"
+        for perp_r, perp_c in ((-dc, dr), (dc, -dr)):
+            corner_3 = (r1 + perp_r, c1 + perp_c)
+            corner_4 = (r2 + perp_r, c2 + perp_c)
+            if corner_3 in hash_cells and corner_4 in hash_cells:
+                found += 1
+
+    return found // 4 # each square is found once per side
+
+total_squares = count_squares(grid)
+print(total_squares)
